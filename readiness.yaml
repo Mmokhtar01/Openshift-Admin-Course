@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-demo
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: web-demo
+  template:
+    metadata:
+      labels:
+        app: web-demo
+    spec:
+      containers:
+      - name: web-demo
+        image: registry.access.redhat.com/ubi9/httpd-24
+        ports:
+        - containerPort: 8080
+        readinessProbe:
+          exec:
+            command:
+              - /bin/sh
+              - -c
+              - test -f /tmp/ready
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        command: ["/bin/sh"]
+        args:
+          - "-c"
+          - |
+            rm -f /etc/httpd/conf.d/ssl.conf
+            echo "Serving from pod: $(hostname)" > /var/www/html/index.html
+            touch /tmp/ready
+            httpd -D FOREGROUND
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-demo-svc
+spec:
+  selector:
+    app: web-demo
+  ports:
+  - port: 80
+    targetPort: 8080
+
